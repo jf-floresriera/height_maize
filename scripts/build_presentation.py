@@ -100,7 +100,7 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
 .bar:nth-child(even) .fill{background:var(--g3)}
 .bar .v{font-size:30px;font-weight:800;margin-bottom:10px}
 .bar .t{font-size:24px;color:var(--mut);margin-top:12px}
-.refs{columns:2;column-gap:64px;font-size:21px;line-height:1.45;color:#C9D3E0;margin-top:40px}
+.refs{columns:2;column-gap:64px;font-size:17px;line-height:1.4;color:#C9D3E0;margin-top:40px}
 .refs p{break-inside:avoid;margin-bottom:16px;padding-left:28px;text-indent:-28px}
 .refs i{color:var(--fg)}
 .foot{position:absolute;left:120px;right:120px;bottom:40px;display:flex;justify-content:space-between;font-size:20px;color:#6B7A90}
@@ -109,6 +109,16 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
 #nav button{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(17,26,46,.8);color:var(--fg);font-size:24px;cursor:pointer;transition:all .25s}
 #nav button:hover{background:#10B981;border-color:#10B981;transform:scale(1.08)}
 #prog{position:fixed;left:0;top:0;height:5px;background:var(--g1);z-index:9;transition:width .5s ease}
+.atlas{display:grid;grid-template-columns:repeat(7,1fr);gap:16px;margin-top:34px}
+.atlas figure{margin:0;cursor:zoom-in;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.10);background:#0B1220;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.atlas figure:hover{transform:translateY(-6px) scale(1.03);border-color:#A3E635;box-shadow:0 18px 40px rgba(163,230,53,.18)}
+.atlas img{width:100%;display:block;aspect-ratio:1.414;object-fit:cover}
+.atlas figcaption{font-size:15px;color:#C9D3E0;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas figcaption b{color:#A3E635;margin-right:6px}
+#lb{position:fixed;inset:0;background:rgba(4,7,14,.95);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out;flex-direction:column;gap:12px}
+#lb.on{display:flex}
+#lb img{max-width:97vw;max-height:90vh;border-radius:8px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#lb p{color:#9AA7B8;font-size:15px;letter-spacing:.06em}
 #count{position:fixed;left:28px;bottom:34px;font-size:16px;color:#6B7A90;z-index:9;letter-spacing:.1em}
 /* ilustraciones */
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
@@ -297,6 +307,13 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
   </div>
 </section>
 
+<!-- ATLAS -->
+<section class="slide" data-t="Cartografía">
+  <p class="eyebrow r" style="--i:0">Cartografía</p>
+  <h2 class="r" style="--i:1">{{n_mapas}} mapas a escala 1:2.000, <span class="grad">listos para imprimir</span>.</h2>
+  <div class="atlas r" style="--i:2">{{atlas}}</div>
+</section>
+
 <!-- 12 MÉTODO -->
 <section class="slide" data-t="Método">
   <p class="eyebrow r" style="--i:0">Método</p>
@@ -327,6 +344,7 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
 </div></div>
 <div id="nav"><button id="prev" aria-label="Anterior">&#8592;</button><button id="next" aria-label="Siguiente">&#8594;</button></div>
 <div id="count"></div>
+<div id="lb"><img alt=""><p></p></div>
 <script>
 (function(){
   const stage=document.getElementById('stage');
@@ -345,11 +363,18 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
     document.getElementById('count').textContent=String(i+1).padStart(2,'0')+' / '+slides.length+'  ·  '+(s.dataset.t||'');
     history.replaceState(null,'','#'+(i+1));}
   function step(d){if(lock)return;lock=true;go(cur+d);setTimeout(()=>lock=false,650);}
+  const lb=document.getElementById('lb'),lbi=lb.querySelector('img'),lbp=lb.querySelector('p');
+  const figs=[...document.querySelectorAll('.atlas figure')];let li=0;
+  function lbShow(i){li=(i+figs.length)%figs.length;const f=figs[li];lbi.src=f.querySelector('img').src;lbp.textContent=f.querySelector('figcaption').textContent+'  ·  ← →  ·  Esc para cerrar';lb.classList.add('on');}
+  figs.forEach((f,i)=>f.addEventListener('click',e=>{e.stopPropagation();lbShow(i);}));
+  lb.addEventListener('click',()=>lb.classList.remove('on'));
+  addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;e.stopImmediatePropagation();e.preventDefault();
+    if(e.key==='Escape')lb.classList.remove('on');else if(['ArrowRight','ArrowDown',' '].includes(e.key))lbShow(li+1);else if(['ArrowLeft','ArrowUp'].includes(e.key))lbShow(li-1);},true);
   addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();step(1);}
     else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
     else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
     else if(e.key==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}});
-  addEventListener('wheel',e=>{if(Math.abs(e.deltaY)<20)return;step(e.deltaY>0?1:-1);},{passive:true});
+  addEventListener('wheel',e=>{if(lb.classList.contains('on')||Math.abs(e.deltaY)<20)return;step(e.deltaY>0?1:-1);},{passive:true});
   let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)step(d<0?1:-1);tx=null;});
   document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
   slides.forEach(s=>rings(s,false));
@@ -364,10 +389,13 @@ REFS = [
     "Barnes, E. M., Clarke, T. R., Richards, S. E., Colaizzi, P. D., Haberland, J., Kostrzewski, M., Waller, P., Choi, C., Riley, E., Thompson, T., Lascano, R. J., Li, H., &amp; Moran, M. S. (2000). Coincident detection of crop water stress, nitrogen status and canopy density using ground-based multispectral data. En P. C. Robert, R. H. Rust y W. E. Larson (Eds.), <i>Proceedings of the Fifth International Conference on Precision Agriculture</i>. ASA-CSSA-SSSA.",
     "Bendig, J., Bolten, A., Bennertz, S., Broscheit, J., Eichfuss, S., &amp; Bareth, G. (2014). Estimating biomass of barley using crop surface models (CSMs) derived from UAV-based RGB imaging. <i>Remote Sensing, 6</i>(11), 10395–10412. https://doi.org/10.3390/rs61110395",
     "Gitelson, A. A., Kaufman, Y. J., &amp; Merzlyak, M. N. (1996). Use of a green channel in remote sensing of global vegetation from EOS-MODIS. <i>Remote Sensing of Environment, 58</i>(3), 289–298. https://doi.org/10.1016/S0034-4257(96)00072-7",
+    "Huete, A. R. (1988). A soil-adjusted vegetation index (SAVI). <i>Remote Sensing of Environment, 25</i>(3), 295–309. https://doi.org/10.1016/0034-4257(88)90106-X",
     "Höhle, J., &amp; Höhle, M. (2009). Accuracy assessment of digital elevation models by means of robust statistical methods. <i>ISPRS Journal of Photogrammetry and Remote Sensing, 64</i>(4), 398–406. https://doi.org/10.1016/j.isprsjprs.2009.02.003",
     "Malambo, L., Popescu, S. C., Murray, S. C., Putman, E., Pugh, N. A., Horne, D. W., Richardson, G., Sheridan, R., Rooney, W. L., Avant, R., Vidrine, M., McCutchen, B., Baltensperger, D., &amp; Bishop, M. (2018). Multitemporal field-based plant height estimation using 3D point clouds generated from small unmanned aerial systems high-resolution imagery. <i>International Journal of Applied Earth Observation and Geoinformation, 64</i>, 31–42. https://doi.org/10.1016/j.jag.2017.08.014",
     "OpenDroneMap Authors. (2026). <i>ODM: A command line toolkit to generate maps, point clouds, 3D models and DEMs from drone, balloon or kite images</i> (Versión 3.6.2) [Software]. GitHub. https://github.com/OpenDroneMap/ODM",
+    "Rondeaux, G., Steven, M., &amp; Baret, F. (1996). Optimization of soil-adjusted vegetation indices. <i>Remote Sensing of Environment, 55</i>(2), 95–107. https://doi.org/10.1016/0034-4257(95)00186-7",
     "Rouse, J. W., Haas, R. H., Schell, J. A., &amp; Deering, D. W. (1974). Monitoring vegetation systems in the Great Plains with ERTS. En <i>Third Earth Resources Technology Satellite-1 Symposium</i> (NASA SP-351, Vol. 1, pp. 309–317). NASA.",
+    "Runfola, D., Anderson, A., Baier, H., Crittenden, M., Dowker, E., Fuhrig, S., Goodman, S., Grimsley, G., Layko, R., Melville, G., Mulder, M., Oberman, R., Panganiban, J., Peck, A., Seitz, L., Shea, S., Slevin, H., Youngerman, R., &amp; Hobbs, L. (2020). geoBoundaries: A global database of political administrative boundaries. <i>PLoS ONE, 15</i>(4), e0231866. https://doi.org/10.1371/journal.pone.0231866",
     "Woebbecke, D. M., Meyer, G. E., Von Bargen, K., &amp; Mortensen, D. A. (1995). Color indices for weed identification under various soil, residue, and lighting conditions. <i>Transactions of the ASAE, 38</i>(1), 259–269. https://doi.org/10.13031/2013.27838",
     "Zhang, W., Qi, J., Wan, P., Wang, H., Xie, D., Wang, X., &amp; Yan, G. (2016). An easy-to-use airborne LiDAR data filtering method based on cloth simulation. <i>Remote Sensing, 8</i>(6), 501. https://doi.org/10.3390/rs8060501",
 ]
@@ -439,6 +467,20 @@ def main():
         f'<h3 style="font-size:32px;margin-top:18px">{t}</h3><span class="k">{s}</span></div>'
         for i, (t, s, c) in enumerate(NODES))
     v["referencias"] = "".join(f"<p>{r}</p>" for r in REFS)
+    atlas_dir = figs.parent.parent / "mapas" / "oscuro"
+    caps = {"ortomosaico_sept": "Ortomosaico septiembre", "ortomosaico_mayo": "Ortomosaico mayo", "falso_color": "Falso color NIR-R-G",
+            "mdt": "Terreno (MDT)", "mds": "Superficie (MDS)", "altura_dosel": "Altura del dosel", "clases_altura": "Clases de altura",
+            "p95_unidades": "P95 por unidad", "p90_unidades": "P90 por unidad", "p98_unidades": "P98 por unidad",
+            "mediana_unidades": "Mediana por unidad", "media_unidades": "Media por unidad", "variabilidad_unidades": "Variabilidad",
+            "cobertura_unidades": "Cobertura", "indice_ndvi": "NDVI", "indice_ndre": "NDRE", "indice_gndvi": "GNDVI",
+            "indice_savi": "SAVI", "indice_osavi": "OSAVI", "indice_exg": "ExG (RGB)", "suelo_validacion": "Suelo de validación"}
+    items = []
+    for p in sorted(atlas_dir.glob("*.jpg")) if atlas_dir.exists() else []:
+        num, key = p.stem.split("_", 1)
+        uri = img_uri(atlas_dir, p.stem, max_px=1700)
+        items.append(f'<figure><img src="{uri}" alt="Mapa {int(num)}: {caps.get(key, key)}"><figcaption><b>{int(num)}</b>{caps.get(key, key)}</figcaption></figure>')
+    v["atlas"] = "".join(items)
+    v["n_mapas"] = str(len(items))
     figmap = {"fig_ortho_mayo": ("ortho_mayo", "Ortomosaico de mayo", "map"),
               "fig_ortho_sept": ("ortho_sept", "Ortomosaico de septiembre", "map"),
               "fig_ndvi": ("ndvi", "Mapa NDVI", "map"), "fig_ndre": ("ndre", "Mapa NDRE", "map"),

@@ -61,3 +61,32 @@ B solo sirve donde el suelo se ve; bajo el dosel interpola y subestima, por eso 
 - 616 unidades de 5 m: P95 medio 2,68 m (rango 5–95 % de 2,16 a 3,25 m); cobertura media 91 %.
 - Relación P95–NDVI: R² = 0,02. Con el maíz senescente el NDVI ya no refleja la altura.
 - Falta: alturas medidas en campo para calibrar (`field/alturas_campo_PLANTILLA.csv`).
+
+### Por lote
+
+| Lote | Área | Altura media | Mediana | P5 – P95 |
+|---|---|---|---|---|
+| Lote 1 (norte) | 0,66 ha | 2,69 m | 2,75 m | 2,01 – 3,19 m |
+| Lote 2 (sur) | 0,93 ha | 2,20 m | 2,23 m | 1,67 – 2,66 m |
+
+## Control de calidad (revisión del 11-dic-2026)
+
+| Chequeo | Resultado | Lectura |
+|---|---|---|
+| Calibración radiométrica del multiespectral | Árboles: R 0,045, NIR 0,41, NDVI 0,79 · techos: bandas ≈ 0,45, NDVI 0,04 · suelo: NDVI 0,23 (escala DN / 32 768) | Ortomosaico en reflectancia; no hace falta normalizar más |
+| Desplazamiento horizontal mayo → sept (casas y caminos) | 3 cm N, 5 cm E (mediana) | RTK coherente; efecto en altura < 1 mm |
+| Desplazamiento multiespectral → RGB sept | 1–9 cm | Índices y alturas caen en el mismo sitio |
+| Sesgo vertical en zonas estables | +2,0 cm (corregido) | — |
+| Píxeles con altura < −0,10 m / > 4 m en lotes | 0,17 % / 0,03 % | Sin artefactos importantes |
+| MDT C (CSF) y MDT de ODM | Altura mediana ≈ 0,1 m en lotes | Bajo maíz denso la nube no ve el suelo: descartados |
+| `coreg.horizontal` (correlación de fase sobre todo el MDS) | No converge (dx = dy = 0, error 1,0) | El cultivo cambió entre vuelos; medir en ventanas con estructuras fijas |
+
+**Limitación principal.** El suelo visible en septiembre está casi todo fuera de los lotes (patios, prados, potrero norte). Dentro de los lotes solo hay franjas de borde:
+
+- **Lote 2:** cero bien validado. Mediana +0,6 cm; P5–P95 de −1,7 a +2,9 cm.
+- **Lote 1:** casi no tiene suelo reservado, y lo poco que hay es disperso (desviación estándar 37 cm). Su ajuste A2 se apoya en pocas celdas.
+
+Para cerrar la validación hacen falta:
+
+- parches de suelo desnudo marcados en campo dentro del lote 1 (`vector/parches_validacion.gpkg`);
+- alturas de planta medidas el día del vuelo.

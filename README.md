@@ -66,4 +66,6 @@ Abra `notebooks/00_setup_colab.ipynb`. El notebook monta Drive, clona el repo, i
 | zonal | Métricas por parcela | CHM, índices | `metricas_parcelas.csv/.gpkg` |
 | stats | Correlaciones | métricas, campo | `correlacion_*.csv`, `ajuste_campo.csv` |
 
+Mapas A3 (escala 1:2000, con todos los elementos cartográficos): `python scripts/make_maps.py` → `outputs/mapas/`.
+
 Detalles y decisiones técnicas: [docs/CONTEXTO.md](docs/CONTEXTO.md) · Paso a paso: [docs/PASOS.md](docs/PASOS.md) · Plan: [docs/PLAN.md](docs/PLAN.md)
