@@ -115,9 +115,11 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
 .atlas img{width:100%;display:block;aspect-ratio:1.414;object-fit:cover}
 .atlas figcaption{font-size:15px;color:#C9D3E0;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .atlas figcaption b{color:#A3E635;margin-right:6px}
-#lb{position:fixed;inset:0;background:rgba(4,7,14,.95);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out;flex-direction:column;gap:12px}
+#lb{position:fixed;inset:0;background:rgba(4,7,14,.96);display:none;align-items:center;justify-content:center;z-index:60;cursor:zoom-out;flex-direction:column;gap:12px;overflow:hidden;touch-action:none}
 #lb.on{display:flex}
-#lb img{max-width:97vw;max-height:90vh;border-radius:8px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#lb img{max-width:97vw;max-height:90vh;border-radius:8px;box-shadow:0 30px 90px rgba(0,0,0,.6);transform-origin:center center;user-select:none;-webkit-user-drag:none}
+#lb p{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;background:rgba(4,7,14,.85);border:1px solid rgba(255,255,255,.12);padding:8px 18px;border-radius:999px;white-space:nowrap;color:#C9D3E0}
+#lbx{position:absolute;top:18px;right:24px;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:26px;cursor:pointer}
 #lb p{color:#9AA7B8;font-size:15px;letter-spacing:.06em}
 #count{position:fixed;left:28px;bottom:34px;font-size:16px;color:#6B7A90;z-index:9;letter-spacing:.1em}
 /* ilustraciones */
@@ -344,7 +346,7 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
 </div></div>
 <div id="nav"><button id="prev" aria-label="Anterior">&#8592;</button><button id="next" aria-label="Siguiente">&#8594;</button></div>
 <div id="count"></div>
-<div id="lb"><img alt=""><p></p></div>
+<div id="lb"><button id="lbx" aria-label="Cerrar">&#10005;</button><img alt=""><p></p></div>
 <script>
 (function(){
   const stage=document.getElementById('stage');
@@ -364,18 +366,43 @@ h2{font-size:68px;line-height:1.06;font-weight:800;letter-spacing:-.02em;max-wid
     history.replaceState(null,'','#'+(i+1));}
   function step(d){if(lock)return;lock=true;go(cur+d);setTimeout(()=>lock=false,650);}
   const lb=document.getElementById('lb'),lbi=lb.querySelector('img'),lbp=lb.querySelector('p');
-  const figs=[...document.querySelectorAll('.atlas figure')];let li=0;
-  function lbShow(i){li=(i+figs.length)%figs.length;const f=figs[li];lbi.src=f.querySelector('img').src;lbp.textContent=f.querySelector('figcaption').textContent+'  ·  ← →  ·  Esc para cerrar';lb.classList.add('on');}
-  figs.forEach((f,i)=>f.addEventListener('click',e=>{e.stopPropagation();lbShow(i);}));
-  lb.addEventListener('click',()=>lb.classList.remove('on'));
+  let items=[],li=0,zs=1,zx=0,zy=0,zdrag=null,zmoved=false;
+  const HELP='rueda o +/− zoom · arrastrar para mover · doble clic acerca/restablece · Esc cierra';
+  function apply(){lbi.style.transform='translate('+zx+'px,'+zy+'px) scale('+zs+')';lbi.style.cursor=zs>1?'grab':'zoom-in';}
+  function reset(){zs=1;zx=0;zy=0;apply();}
+  function zoomAt(f,cx,cy){const r=lbi.getBoundingClientRect(),ns=Math.min(14,Math.max(1,zs*f));
+    const dx=cx-(r.left+r.width/2),dy=cy-(r.top+r.height/2);zx+=dx*(1-ns/zs);zy+=dy*(1-ns/zs);zs=ns;if(zs===1){zx=0;zy=0;}apply();}
+  function lbOpen(list,i){items=list;li=(i+list.length)%list.length;const it=items[li];lbi.src=it.src;
+    lbp.textContent=it.cap+'  ·  '+(items.length>1?'← → cambiar · ':'')+HELP;reset();lb.classList.add('on');}
+  const lbClose=()=>{lb.classList.remove('on');reset();};
+  const atlas=[...document.querySelectorAll('.atlas figure')].map(f=>({src:f.querySelector('img').src,cap:f.querySelector('img').alt}));
+  document.querySelectorAll('.atlas figure').forEach((f,i)=>f.addEventListener('click',e=>{e.stopPropagation();lbOpen(atlas,i);}));
+  document.querySelectorAll('img.map,img.chart').forEach(im=>{im.style.cursor='zoom-in';im.title='Clic para ampliar';
+    im.addEventListener('click',e=>{e.stopPropagation();lbOpen([{src:im.src,cap:im.alt}],0);});});
+  lb.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();zoomAt(e.deltaY<0?1.25:0.8,e.clientX,e.clientY);},{passive:false});
+  lbi.addEventListener('mousedown',e=>{e.preventDefault();zdrag={x:e.clientX,y:e.clientY,zx:zx,zy:zy};zmoved=false;lbi.style.cursor='grabbing';});
+  addEventListener('mousemove',e=>{if(!zdrag)return;const dx=e.clientX-zdrag.x,dy=e.clientY-zdrag.y;if(Math.abs(dx)+Math.abs(dy)>4)zmoved=true;zx=zdrag.zx+dx;zy=zdrag.zy+dy;apply();});
+  addEventListener('mouseup',()=>{if(zdrag){zdrag=null;apply();}});
+  lbi.addEventListener('dblclick',e=>{e.stopPropagation();if(zs>1)reset();else zoomAt(3,e.clientX,e.clientY);});
+  lbi.addEventListener('click',e=>{e.stopPropagation();});
+  lb.addEventListener('click',e=>{if(zmoved){zmoved=false;return;}lbClose();});
+  let zpinch=null;
+  lb.addEventListener('touchstart',e=>{if(e.touches.length===2){const[a,b]=e.touches;zpinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};}
+    else if(e.touches.length===1){zdrag={x:e.touches[0].clientX,y:e.touches[0].clientY,zx:zx,zy:zy};}},{passive:true});
+  lb.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===2&&zpinch){const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    zoomAt(d/zpinch.d,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);zpinch.d=d;}else if(zdrag&&e.touches.length===1){zx=zdrag.zx+e.touches[0].clientX-zdrag.x;zy=zdrag.zy+e.touches[0].clientY-zdrag.y;zmoved=true;apply();}},{passive:false});
+  lb.addEventListener('touchend',()=>{zpinch=null;zdrag=null;},{passive:true});
   addEventListener('keydown',e=>{if(!lb.classList.contains('on'))return;e.stopImmediatePropagation();e.preventDefault();
-    if(e.key==='Escape')lb.classList.remove('on');else if(['ArrowRight','ArrowDown',' '].includes(e.key))lbShow(li+1);else if(['ArrowLeft','ArrowUp'].includes(e.key))lbShow(li-1);},true);
+    const cx=innerWidth/2,cy=innerHeight/2;
+    if(e.key==='Escape')lbClose();else if(e.key==='+'||e.key==='=')zoomAt(1.4,cx,cy);else if(e.key==='-'||e.key==='_')zoomAt(1/1.4,cx,cy);else if(e.key==='0')reset();
+    else if(items.length>1&&['ArrowRight','ArrowDown',' '].includes(e.key))lbOpen(items,li+1);else if(items.length>1&&['ArrowLeft','ArrowUp'].includes(e.key))lbOpen(items,li-1);},true);
+  document.getElementById('lbx').addEventListener('click',e=>{e.stopPropagation();lbClose();});
   addEventListener('keydown',e=>{if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();step(1);}
     else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();step(-1);}
     else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
     else if(e.key==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}});
   addEventListener('wheel',e=>{if(lb.classList.contains('on')||Math.abs(e.deltaY)<20)return;step(e.deltaY>0?1:-1);},{passive:true});
-  let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)step(d<0?1:-1);tx=null;});
+  let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);addEventListener('touchend',e=>{if(tx===null||document.getElementById('lb').classList.contains('on')){tx=null;return;}const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)step(d<0?1:-1);tx=null;});
   document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
   slides.forEach(s=>rings(s,false));
   go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
@@ -477,7 +504,7 @@ def main():
     items = []
     for p in sorted(atlas_dir.glob("*.jpg")) if atlas_dir.exists() else []:
         num, key = p.stem.split("_", 1)
-        uri = img_uri(atlas_dir, p.stem, max_px=1700)
+        uri = img_uri(atlas_dir, p.stem, max_px=2400)
         items.append(f'<figure><img src="{uri}" alt="Mapa {int(num)}: {caps.get(key, key)}"><figcaption><b>{int(num)}</b>{caps.get(key, key)}</figcaption></figure>')
     v["atlas"] = "".join(items)
     v["n_mapas"] = str(len(items))
@@ -490,7 +517,7 @@ def main():
               "fig_hist": ("hist_altura", "Histograma de altura de planta", "chart"),
               "fig_scatter": ("scatter_p95_ndvi", "Altura P95 frente a NDVI", "chart")}
     for k, (name, alt, cls) in figmap.items():
-        v[k] = figure(img_uri(figs, name), alt, cls)
+        v[k] = figure(img_uri(figs, name, max_px=2000 if cls == 'map' else 1500), alt, cls)
     html = TEMPLATE
     for k, val in v.items():
         html = html.replace("{{" + k + "}}", str(val))
