@@ -204,3 +204,33 @@ def split_holdout_blocks(mask, grid: Grid, block_m=4.0, fraction=0.2, seed=42):
     pick = rng.random((nby, nbx)) < fraction
     hold = np.kron(pick, np.ones((f, f), bool))[: grid.height, : grid.width]
     return mask & ~hold, mask & hold
+
+
+# ------------------------------------------------------------------ A2) A ajustado con suelo visible
+def refine_with_ground(dtm_ref, dsm, ground_mask, grid: Grid, cell_m=10.0, min_pixels=200, max_dist_m=80.0,
+                       clip_m=0.15):
+    """Corrige un MDT de otra fecha (A) con el suelo visible en la fecha del MDS.
+    Residuo = MDS - MDT_A en suelo visible -> mediana por celda (cell_m) -> interpolación suave
+    -> MDT_A2 = MDT_A + residuo. Absorbe el sesgo vertical entre fechas/software y el asentamiento
+    del suelo (labranza en mayo vs. suelo asentado en septiembre).
+    clip_m limita el ajuste a un rango físicamente plausible: residuos mayores suelen ser falsos
+    puntos de suelo (hojas secas, plantas acamadas) en zonas de dosel cerrado."""
+    resid = np.where(ground_mask, dsm - dtm_ref, np.nan).astype("float32")
+    f = max(1, int(round(cell_m / grid.res)))
+    cg = grid.coarsen(f)
+    coarse = block_reduce(resid, f, np.nanmedian, min_valid=min_pixels)
+    if clip_m is not None:
+        coarse[np.abs(coarse) > 2 * clip_m] = np.nan     # celdas con residuo absurdo: se descartan
+    mask = np.isfinite(coarse)
+    if mask.sum() < 3:
+        raise ValueError("Muy poco suelo visible para ajustar el MDT")
+    filled = fillnodata(np.where(mask, coarse, 0).astype("float32"), mask=mask.astype("uint8"),
+                        max_search_distance=max(1, max_dist_m / cg.res), smoothing_iterations=2)
+    reach = ndi.distance_transform_edt(~mask) * cg.res <= max_dist_m
+    med = float(np.nanmedian(coarse))
+    filled[~reach] = med                     # lejos del suelo visible: solo el sesgo global
+    surf = resample_array(gaussian_nan(filled, 1.0), cg, grid, "bilinear")
+    surf[~np.isfinite(surf)] = med
+    if clip_m is not None:
+        surf = np.clip(surf, -clip_m, clip_m)
+    return (dtm_ref + surf).astype("float32"), surf

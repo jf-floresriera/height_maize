@@ -38,7 +38,26 @@ Fecha del diagnóstico: 2026-12-11.
 | MDT principal | A: MDS de mayo − objetos (top-hat 8 m, > 0,30 m) − vegetación (ExG > 0,15), huecos rellenados | El suelo se vio directamente |
 | Umbral ExG | 0,15 (el suelo de mayo tiene ExG de 0,0–0,10) | Con 0,05 se excluía todo el lote norte |
 | Manchas pequeñas | Apertura de 0,5 m antes del buffer | Sin ella, maleza en hilera vaciaba lotes enteros |
-| MDT de control | B: suelo visible en sept (NDVI < 0,25 y ≤ 10 cm sobre el mínimo local de 3 m), agregado a 1 m · C: CSF sobre la nube `.laz` | Verifican que el suelo no cambió entre mayo y septiembre |
-| Validación | Bloques de 4 m (20 %) de suelo reservados + parches del usuario | Bloques espaciales: evita autocorrelación |
+| MDT final | **A2** = A + residuo suave (MDS sept − A en suelo visible de sept, celdas de 10 m, ≥ 200 px, recortado a ±15 cm, solo en los lotes) | Corrige cambios reales del suelo (labranza, compactación) sin dejar entrar falso suelo del dosel |
+| MDT de control | B: suelo visible en sept (NDVI < 0,25, ≤ 10 cm sobre el mínimo local de 3 m y rugosidad < 4 cm en 1 m), agregado a 1 m · C: CSF sobre la nube `.laz` | Verifican que el suelo no cambió. La rugosidad descarta claros dentro del dosel que parecen suelo |
+| Validación | Bloques de 4 m (20 %) de suelo reservados + parches del usuario, **solo dentro de los lotes** | Bloques espaciales: evita autocorrelación. C y ODM no son independientes (salen de la misma nube que el MDS) |
+| Zona de lotes | Suelo desnudo en mayo, apertura y erosión de 1 m, bloques ≥ 3000 m² | Deja fuera casas, árboles, calles y bordes del mosaico |
 | Caminos | Transectos cada 5 m; si \|camino − suelo vecino\| > 3 cm se excluyen del MDT B | Caminos compactados o elevados sesgan el cero |
 | Métricas | P90/P95/P98/P99 además de media/mediana | La fotogrametría subestima las puntas de las hojas y la espiga |
+
+## Resultados (vuelo 047, 4-sep-2026)
+
+Validación del cero en los bloques de suelo reservados dentro de los lotes (n = 16 627 píxeles de 5 cm):
+
+| MDT | Sesgo | RMSE | NMAD |
+|---|---|---|---|
+| A (mayo) | +7,4 cm | 9,9 cm | 1,5 cm |
+| **A2 (elegido)** | **+0,4 cm** | **6,5 cm** | **1,3 cm** |
+| B (suelo sept) | −0,1 cm | 6,2 cm | 1,9 cm |
+
+B solo sirve donde el suelo se ve; bajo el dosel interpola y subestima, por eso no es el MDT final.
+
+- Área con cultivo medida: 1,45 ha. Altura mediana 2,40 m; P95 3,06 m; P98 3,20 m.
+- 616 unidades de 5 m: P95 medio 2,68 m (rango 5–95 % de 2,16 a 3,25 m); cobertura media 91 %.
+- Relación P95–NDVI: R² = 0,02. Con el maíz senescente el NDVI ya no refleja la altura.
+- Falta: alturas medidas en campo para calibrar (`field/alturas_campo_PLANTILLA.csv`).

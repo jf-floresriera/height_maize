@@ -8,6 +8,7 @@ Pasos (en orden):
   ground    candidatos a suelo en septiembre + división entrenamiento / reserva
   coreg     sesgo vertical MDS_sept vs MDT_A en zonas estables
   dtm_b     MDT B desde suelo visible en septiembre
+  dtm_a2    MDT A ajustado con el suelo visible en septiembre (recomendado)
   dtm_c     MDT C desde la nube de puntos (CSF o clase 2)
   chm       CHM por cada MDT + validación del cero
   zonal     métricas por parcela (o celdas automáticas)
@@ -27,7 +28,7 @@ from .config import Config
 from .grid import Grid
 from .io import load_json, read_raster, save_json, write_raster
 
-ALL_STEPS = ["grid", "prepare", "dtm_a", "roads", "ground", "coreg", "dtm_b", "dtm_c", "chm", "zonal", "stats"]
+ALL_STEPS = ["grid", "prepare", "dtm_a", "roads", "ground", "coreg", "dtm_b", "dtm_a2", "dtm_c", "chm", "zonal", "stats"]
 
 
 def log(msg):
@@ -45,6 +46,30 @@ def _r(cfg, name):
 
 def _w(cfg, name, arr, g, **tags):
     return write_raster(cfg.out("aligned", f"{name}.tif"), arr, g, tags=tags or None)
+
+
+def field_zone(cfg, g):
+    """Zona de lotes = suelo desnudo observado en el vuelo sin cultivo (no excluido del MDT A),
+    erosionada 1 m para evitar bordes. Fuera de ella (casas, pasto, árboles) el MDT es interpolado."""
+    from scipy import ndimage as ndi
+    ex = _r(cfg, "dtm_A_excluded")
+    if ex is None:
+        return None
+    z = ex == 0
+    z = ndi.binary_opening(z, structure=np.ones((3, 3), bool), iterations=int(round(1.0 / g.res)))
+    z = ndi.binary_erosion(z, structure=np.ones((3, 3), bool), iterations=int(round(1.0 / g.res)))
+    dsm = _r(cfg, "dsm_crop")
+    if dsm is not None:
+        z &= np.isfinite(dsm)
+    # solo bloques grandes y continuos (los lotes); descarta calles, patios y bordes del mosaico
+    min_area = cfg["metrics"].get("field_min_area_m2", 3000.0)
+    lab, n = ndi.label(z)
+    if n:
+        area = np.bincount(lab.ravel()) * g.res ** 2
+        keep = area >= min_area
+        keep[0] = False
+        z = keep[lab]
+    return z
 
 
 def _wmask(cfg, name, m, g):
@@ -134,7 +159,8 @@ def step_ground(cfg: Config):
             lines = lines.iloc[[i for i in range(len(lines)) if i in bad]]
             excl = gridmod.rasterize_vector(lines, g, lines_buffer=cfg["roads"]["half_width_m"] + 0.5).astype(bool)
             log(f"Excluyendo {len(bad)} caminos con desnivel del suelo de MDT B")
-    gm = indices.ground_candidates(dsm, g.res, ndvi, p["ndvi_max"], p["local_min_window_m"], p["local_min_tol_m"], excl)
+    gm = indices.ground_candidates(dsm, g.res, ndvi, p["ndvi_max"], p["local_min_window_m"], p["local_min_tol_m"], excl,
+                                   p.get("max_roughness_m"), p.get("roughness_window_m", 1.0))
     if cfg.has("validation"):
         user = gridmod.rasterize_vector(cfg.input("validation"), g).astype(bool)
         gm &= ~user   # los parches del usuario NUNCA entran al MDT
@@ -204,6 +230,23 @@ def step_dtm_b(cfg: Config):
     log("MDT B listo")
 
 
+def step_dtm_a2(cfg: Config):
+    g = _grid(cfg)
+    dsm, dA, train = _r(cfg, "dsm_crop"), _r(cfg, "dtm_A"), _r(cfg, "ground_train")
+    if dsm is None or dA is None or train is None:
+        log("Faltan MDS, MDT A o suelo: se omite MDT A2")
+        return
+    p = cfg["dtm"].get("refine", {})
+    fz = field_zone(cfg, g)
+    gm = (train == 1) & (fz if (fz is not None and p.get("only_field_zone", True)) else True)
+    d, surf = dtm.refine_with_ground(dA, dsm, gm, g, p.get("cell_m", 10.0), p.get("min_pixels", 200),
+                                     p.get("max_dist_m", 80.0), p.get("clip_m", 0.15))
+    _w(cfg, "dtm_A2", d, g, method="A2 = A + residuo suave del suelo visible")
+    _w(cfg, "dtm_A2_ajuste", surf, g)
+    log(f"MDT A2 listo. Ajuste aplicado: mediana {np.nanmedian(surf)*100:+.1f} cm, P5-P95 "
+        f"{np.nanpercentile(surf,5)*100:+.1f} a {np.nanpercentile(surf,95)*100:+.1f} cm")
+
+
 def step_dtm_c(cfg: Config):
     if not cfg.has("pointcloud"):
         log("Sin nube de puntos: se omite MDT C")
@@ -236,7 +279,7 @@ def step_chm(cfg: Config):
     if cj.exists() and cfg["coreg"]["apply_vertical"]:
         off = float(load_json(cj).get("offset", 0.0))
     chms = {}
-    for name in ("A", "B", "C", "odm"):
+    for name in ("A", "A2", "B", "C", "odm"):
         d = _r(cfg, f"dtm_{name}")
         if d is None:
             continue
@@ -249,11 +292,17 @@ def step_chm(cfg: Config):
         m = _r(cfg, fn)
         if m is not None:
             masks[nm] = m == 1
+    fz = field_zone(cfg, g)
+    if fz is not None:
+        _wmask(cfg, "zona_lotes", fz, g)
+        for nm in list(masks):
+            masks[nm + "_en_lotes"] = masks[nm] & fz
     if masks:
         t = chm_mod.validation_table(chms, masks, cfg["validation"]["target_rmse_m"])
         t.to_csv(cfg.out("validacion_cero.csv"), index=False)
         log("Validación del cero (m):\n" + t.round(4).to_string(index=False))
         log("Nota: 'suelo_sept_todo' NO es independiente para el MDT B (lo usó para interpolar).")
+        log("Nota: MDT C y ODM salen de la misma nube que el MDS: sobre suelo desnudo coinciden por construcción.")
 
 
 def step_zonal(cfg: Config):
@@ -269,11 +318,14 @@ def step_zonal(cfg: Config):
         units = gpd.read_file(cfg.input("plots"))
         if "plot_id" not in units.columns:
             units["plot_id"] = [f"P{i+1:03d}" for i in range(len(units))]
-    else:
-        units = zonal.grid_units(g, np.isfinite(c), m["grid_unit_m"])
-        log(f"Sin parcelas.gpkg: {len(units)} celdas automáticas de {m['grid_unit_m']} m")
+    fz = field_zone(cfg, g) if m.get("only_field_zone", True) else None
+    if not cfg.has("plots"):
+        base = np.isfinite(c) & (fz if fz is not None else True)
+        units = zonal.grid_units(g, base, m["grid_unit_m"])
+        log(f"Sin parcelas.gpkg: {len(units)} celdas automáticas de {m['grid_unit_m']} m (zona de lotes)")
     extra = {k: a for k in m["indices"] if (a := _r(cfg, k.lower())) is not None}
-    out = zonal.zonal_metrics(units, g, c, None, extra, m["percentiles"], m["crop_min_height_m"], m["min_pixels_unit"])
+    out = zonal.zonal_metrics(units, g, c, fz, extra, m["percentiles"], m["crop_min_height_m"], m["min_pixels_unit"],
+                              max_height=m.get("crop_max_height_m"))
     out.to_file(cfg.out("metricas_parcelas.gpkg"), driver="GPKG")
     out.drop(columns="geometry").to_csv(cfg.out("metricas_parcelas.csv"), index=False)
     hc = [x for x in out.columns if x.startswith("h_")]
@@ -310,7 +362,7 @@ def step_stats(cfg: Config):
 STEP_FUNCS = {
     "grid": step_grid, "prepare": step_prepare, "dtm_a": step_dtm_a, "ground": step_ground,
     "roads": step_roads, "coreg": step_coreg, "dtm_b": step_dtm_b, "dtm_c": step_dtm_c,
-    "chm": step_chm, "zonal": step_zonal, "stats": step_stats,
+    "dtm_a2": step_dtm_a2, "chm": step_chm, "zonal": step_zonal, "stats": step_stats,
 }
 
 

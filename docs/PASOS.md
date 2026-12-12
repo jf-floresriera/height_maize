@@ -45,7 +45,7 @@ o por partes, revisando cada salida:
 
 ```bash
 python scripts/run_pipeline.py --steps grid prepare dtm_a
-python scripts/run_pipeline.py --steps roads ground coreg dtm_b dtm_c
+python scripts/run_pipeline.py --steps roads ground coreg dtm_b dtm_a2 dtm_c
 python scripts/run_pipeline.py --steps chm zonal stats
 ```
 
@@ -56,7 +56,7 @@ python scripts/run_pipeline.py --steps chm zonal stats
 | `validacion_cero.csv` | `bias` ≈ 0 y `rmse` ≤ 0,05 m en `reserva_auto` y `parches_usuario`. Elegir el MDT con menor RMSE y ponerlo en `dtm.method` |
 | `coreg.json` | `offset` (sesgo mayo/sept) y `nmad`. Un offset > 10 cm indica revisar zonas estables |
 | `roads_summary.csv`, `figs/perfiles_caminos.png` | Caminos `elevado`/`hundido` quedan fuera del MDT B |
-| `aligned/chm_A.tif` | Abrir en QGIS con rampa 0–3 m |
+| `aligned/chm_A2.tif` | Abrir en QGIS con rampa 0–3 m (`zona_lotes.tif` marca el área válida) |
 | `metricas_parcelas.csv/.gpkg` | `h_p95`, `h_p98` = altura de planta; `cobertura` |
 | `correlacion_altura_indices.csv`, `ajuste_campo.csv` | R², RMSE, MAE |
 
@@ -65,6 +65,13 @@ python scripts/run_pipeline.py --steps chm zonal stats
 - MDT A excluye demasiado → subir `dtm.bare.exg_max` o `min_patch_m`.
 - Pocos píxeles de suelo en septiembre → subir `dtm.ground.ndvi_max` (maíz seco) o `local_min_tol_m`.
 - Celdas automáticas muy grandes o pequeñas → `metrics.grid_unit_m`.
+
+## 6. Figuras y presentación
+
+```bash
+python scripts/make_figures.py        # mapas y gráficas en outputs/figs/presentacion
+python scripts/build_presentation.py  # presentacion/index.html autocontenido
+```
 
 ## Limpieza
 

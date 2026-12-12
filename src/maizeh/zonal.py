@@ -27,7 +27,8 @@ def grid_units(grid: Grid, valid_mask, size_m=5.0, min_frac=0.5):
 
 
 def zonal_metrics(units_gdf, grid: Grid, chm, crop_mask=None, extra: dict | None = None,
-                  percentiles=(50, 90, 95, 98, 99), min_height=0.20, min_pixels=100, id_col="plot_id"):
+                  percentiles=(50, 90, 95, 98, 99), min_height=0.20, min_pixels=100, id_col="plot_id",
+                  max_height=None):
     """Métricas de altura por unidad + medias de capras extra (índices).
     Altura: solo pixeles de cultivo (CHM > min_height y crop_mask). Se reporta la cobertura."""
     g = units_gdf.reset_index(drop=True).copy()
@@ -35,6 +36,8 @@ def zonal_metrics(units_gdf, grid: Grid, chm, crop_mask=None, extra: dict | None
     lab = rasterize_vector(g, grid, value_col="_lab", fill=0, dtype="int32")
     valid = np.isfinite(chm)
     crop = valid & (chm > min_height)
+    if max_height is not None:
+        crop &= chm < max_height          # descarta árboles/postes residuales
     if crop_mask is not None:
         crop &= crop_mask.astype(bool)
 

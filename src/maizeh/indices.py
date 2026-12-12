@@ -57,9 +57,24 @@ def local_minimum_mask(dsm, res, window_m=3.0, tol_m=0.10):
     return np.isfinite(dsm) & (dsm - zmin <= tol_m)
 
 
-def ground_candidates(dsm, res, ndvi_arr=None, ndvi_max=0.25, window_m=3.0, tol_m=0.10, exclude=None):
-    """Suelo visible = (NDVI bajo, si se da) AND (cerca del mínimo local) AND NOT excluido."""
+def local_roughness(dsm, res, window_m=1.0):
+    """Desviación estándar local del MDS (m). Suelo desnudo: < 3-4 cm; dosel de maíz: > 10 cm."""
+    k = max(3, int(round(window_m / res)) | 1)
+    z = np.where(np.isfinite(dsm), dsm, np.nanmedian(dsm)).astype("float64")
+    m1 = ndi.uniform_filter(z, k)
+    m2 = ndi.uniform_filter(z * z, k)
+    sd = np.sqrt(np.maximum(m2 - m1 * m1, 0)).astype("float32")
+    sd[~np.isfinite(dsm)] = np.nan
+    return sd
+
+
+def ground_candidates(dsm, res, ndvi_arr=None, ndvi_max=0.25, window_m=3.0, tol_m=0.10, exclude=None,
+                      max_roughness_m=None, roughness_window_m=1.0):
+    """Suelo visible = (NDVI bajo) AND (cerca del mínimo local) AND (superficie lisa) AND NOT excluido.
+    El criterio de rugosidad evita tomar como suelo los huecos del dosel denso (falsos mínimos)."""
     m = local_minimum_mask(dsm, res, window_m, tol_m)
+    if max_roughness_m is not None:
+        m &= local_roughness(dsm, res, roughness_window_m) < max_roughness_m
     if ndvi_arr is not None:
         m &= np.isfinite(ndvi_arr) & (ndvi_arr < ndvi_max)
     if exclude is not None:

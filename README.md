@@ -59,7 +59,9 @@ Abra `notebooks/00_setup_colab.ipynb`. El notebook monta Drive, clona el repo, i
 | roads | Perfiles de caminos | `caminos.gpkg` | `roads_summary.csv`, figura |
 | ground | Suelo visible en septiembre + reserva | MDS, NDVI | `ground_train/holdout.tif` |
 | coreg | Sesgo vertical mayo vs. sept | zonas estables | `coreg.json` |
-| dtm_b, dtm_c | MDT de control | suelo / nube | `dtm_B.tif`, `dtm_C.tif` |
+| dtm_b | MDT de control: suelo visible en sept | MDS, NDVI | `dtm_B.tif` |
+| dtm_a2 | **MDT final**: A + ajuste suave con el suelo de sept | `dtm_A`, suelo sept | `dtm_A2.tif` |
+| dtm_c | MDT de control: CSF sobre la nube | `.laz` | `dtm_C.tif` |
 | chm | CHM + validación del cero | MDS − MDT | `chm_*.tif`, `validacion_cero.csv` |
 | zonal | Métricas por parcela | CHM, índices | `metricas_parcelas.csv/.gpkg` |
 | stats | Correlaciones | métricas, campo | `correlacion_*.csv`, `ajuste_campo.csv` |

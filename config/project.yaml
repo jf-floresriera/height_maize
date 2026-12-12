@@ -48,7 +48,7 @@ rasters:
 
 # ----------------------------------------------------------------------------- MDT
 dtm:
-  method: "A"                  # MDT usado para el CHM final: A, B, C u ODM
+  method: "A2"                 # MDT usado para el CHM final: A, A2, B, C u odm
   # A) MDT desde el vuelo sin cultivo (mayo)
   bare:
     exg_max: 0.15              # ExG normalizado > umbral => vegetación (pasto, árboles). Suelo de mayo: 0.0-0.10
@@ -63,9 +63,18 @@ dtm:
     ndvi_max: 0.25             # candidato a suelo si NDVI < umbral (maíz seco: ajustar con el histograma)
     local_min_window_m: 3.0    # ventana del mínimo local
     local_min_tol_m: 0.10      # tolerancia sobre el mínimo local
+    max_roughness_m: 0.04      # DE local del MDS < 4 cm: suelo abierto (calles, claros), no huecos del dosel
+    roughness_window_m: 1.0
     cell_m: 1.0                # celda de agregación de puntos de suelo
     min_pixels_cell: 20
     stat: "median"             # median | p10
+  # A2) A ajustado con el suelo visible en septiembre (corrige asentamiento y sesgo entre fechas)
+  refine:
+    cell_m: 10.0
+    min_pixels: 200            # px de suelo visible por celda (0,5 m2)
+    max_dist_m: 80.0
+    clip_m: 0.15               # ajuste máximo plausible del suelo entre fechas
+    only_field_zone: true
   # C) MDT desde nube de puntos
   pointcloud:
     use_csf: true              # true: Cloth Simulation Filter; false: usar clase 2 (SMRF de ODM)
@@ -96,6 +105,9 @@ roads:
 # ----------------------------------------------------------------------------- métricas
 metrics:
   crop_min_height_m: 0.20      # pixel de cultivo si CHM > umbral
+  crop_max_height_m: 4.0       # por encima: árbol/poste, no maíz
+  only_field_zone: true        # métricas solo donde en mayo había suelo desnudo (los lotes)
+  field_min_area_m2: 3000      # bloques de lote menores se descartan (calles, patios)
   percentiles: [50, 90, 95, 98, 99]
   grid_unit_m: 5.0             # sin parcelas.gpkg: celdas cuadradas automáticas de este tamaño
   min_pixels_unit: 100
