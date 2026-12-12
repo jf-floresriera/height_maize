@@ -1,0 +1,102 @@
+# =============================================================================
+#  height_maize - configuración del proyecto
+#  Todas las rutas de `inputs` son RELATIVAS a `data_root`.
+#  data_root se puede sobrescribir con la variable de entorno MAIZEH_DATA_ROOT
+#  (en Colab el notebook 00 la apunta a /content/data).
+# =============================================================================
+
+project:
+  name: "Finca La Lorenza - altura de maiz"
+  crs: "EPSG:9377"          # MAGNA-SIRGAS / Origen Nacional (oficial Colombia, metros)
+  res: 0.05                 # tamaño de pixel (m) de la grilla común
+  # AOI: si existe el archivo se usa; si no, intersección de los footprints de ms_ortho y dem_bare
+  aoi: "vector/aoi.gpkg"
+
+data_root: "."              # carpeta donde están los datos (relativa a la raíz del repo o absoluta)
+outputs: "outputs"          # carpeta de resultados (relativa a data_root)
+
+inputs:
+  # --- Terreno de referencia: MDS del vuelo de mayo-2026 SIN cultivo (Metashape, EPSG:4326, elipsoidal)
+  dem_bare: "DEM_V0.tif"
+  rgb_bare: "Ortom_V0.tif"          # ortho RGB de mayo (para enmascarar casas/árboles/pasto)
+  # --- Vuelo con cultivo (4-sep-2026)
+  ms_ortho: "V13_ORTHOMOSAICO-multiespectral.tif"
+  dsm_crop: "odm/sept_047/odm_dem/dsm.tif"          # MDS generado con OpenDroneMap (paso 0)
+  dtm_odm: "odm/sept_047/odm_dem/dtm.tif"           # MDT de ODM (opcional, solo comparación)
+  ortho_crop: "odm/sept_047/odm_orthophoto/odm_orthophoto.tif"
+  pointcloud: "odm/sept_047/odm_georeferencing/odm_georeferenced_model.laz"
+  # --- Vectores (opcionales; ver vector/README.md)
+  plots: "vector/parcelas.gpkg"             # polígonos de parcelas/subparcelas, campo plot_id
+  validation: "vector/parches_validacion.gpkg"  # parches de suelo desnudo RESERVADOS (no entran al MDT)
+  stable: "vector/zonas_estables.gpkg"      # vía asfaltada, techos, placas: para corregistro vertical
+  roads: "vector/caminos.gpkg"              # LÍNEAS sobre el eje de caminos / calles internas
+  # --- Datos de campo (opcional)
+  field: "field/alturas_campo.csv"          # columnas: plot_id, altura_campo_m [, fecha]
+
+# Descripción radiométrica de cada raster (bandas 1-based)
+rasters:
+  ms_ortho:
+    bands: {G: 1, R: 2, RE: 3, NIR: 4}
+    alpha: 5
+    fill_value: 65535          # relleno fuera del mosaico (no declarado como NoData en el archivo)
+  rgb_bare:
+    bands: {R: 1, G: 2, B: 3}
+    alpha: 4
+  ortho_crop:
+    bands: {R: 1, G: 2, B: 3}
+    alpha: 4
+
+# ----------------------------------------------------------------------------- MDT
+dtm:
+  method: "A"                  # MDT usado para el CHM final: A, B, C u ODM
+  # A) MDT desde el vuelo sin cultivo (mayo)
+  bare:
+    exg_max: 0.15              # ExG normalizado > umbral => vegetación (pasto, árboles). Suelo de mayo: 0.0-0.10
+    object_window_m: 8.0       # ventana de apertura morfológica (> ancho de casas/árboles)
+    object_height_m: 0.30      # altura sobre el suelo local para considerar "objeto"
+    min_patch_m: 0.50          # manchas más angostas no se excluyen (maleza suelta, ruido)
+    buffer_m: 0.50             # dilatación de la máscara de objetos
+    coarse_res_m: 0.50         # resolución de relleno de huecos
+    smooth_sigma_m: 0.0        # suavizado gaussiano final (0 = ninguno)
+  # B) MDT por suelo visible en el vuelo con cultivo
+  ground:
+    ndvi_max: 0.25             # candidato a suelo si NDVI < umbral (maíz seco: ajustar con el histograma)
+    local_min_window_m: 3.0    # ventana del mínimo local
+    local_min_tol_m: 0.10      # tolerancia sobre el mínimo local
+    cell_m: 1.0                # celda de agregación de puntos de suelo
+    min_pixels_cell: 20
+    stat: "median"             # median | p10
+  # C) MDT desde nube de puntos
+  pointcloud:
+    use_csf: true              # true: Cloth Simulation Filter; false: usar clase 2 (SMRF de ODM)
+    csf_cloth_resolution: 0.5
+    csf_rigidness: 2           # 1 terreno montañoso, 2 relieve medio, 3 plano
+    csf_class_threshold: 0.15
+    cell_m: 0.5
+    crs: null                  # CRS de la nube si el LAZ no lo trae (ej. "EPSG:32618")
+
+# ----------------------------------------------------------------------------- validación
+validation:
+  holdout_block_m: 4.0         # bloques espaciales de suelo que se reservan
+  holdout_fraction: 0.20
+  seed: 42
+  target_rmse_m: 0.05
+
+coreg:
+  apply_vertical: true         # restar al MDS el sesgo vertical estimado en zonas estables
+  auto_stable_if_missing: true # sin zonas_estables.gpkg usa suelo de ambas fechas (menos robusto)
+
+roads:
+  half_width_m: 1.5            # medio ancho del camino
+  gap_m: 0.5                   # separación entre borde del camino y la franja de suelo
+  outer_m: 5.0                 # distancia máxima del transecto
+  step_m: 5.0                  # espaciado entre transectos a lo largo del eje
+  bias_tol_m: 0.03             # |desnivel| > tol => camino excluido del MDT B
+
+# ----------------------------------------------------------------------------- métricas
+metrics:
+  crop_min_height_m: 0.20      # pixel de cultivo si CHM > umbral
+  percentiles: [50, 90, 95, 98, 99]
+  grid_unit_m: 5.0             # sin parcelas.gpkg: celdas cuadradas automáticas de este tamaño
+  min_pixels_unit: 100
+  indices: ["NDVI", "NDRE", "GNDVI"]

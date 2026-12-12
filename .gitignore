@@ -1,0 +1,45 @@
+# ---- Datos pesados: NUNCA al repositorio (repo público). Viven en disco / Google Drive.
+*.tif
+*.tiff
+*.TIF
+*.JPG
+*.jpg
+*.zip
+*.las
+*.laz
+*.obs
+*.nav
+*.bin
+*.MRK
+*.pdf
+*.qgz
+*.qgs
+*.aux.xml
+DJI_*/
+/odm/
+/outputs/
+/data/
+
+# ---- Vectores y campo: se versionan solo las plantillas / README
+vector/*
+!vector/README.md
+field/*
+!field/README.md
+!field/alturas_campo_PLANTILLA.csv
+
+# ---- Python
+__pycache__/
+*.pyc
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+
+# ---- Sistema / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/

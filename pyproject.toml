@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maizeh"
+version = "0.1.0"
+description = "Altura de planta de maíz con dron: MDT, CHM, validación y métricas"
+requires-python = ">=3.9"
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
