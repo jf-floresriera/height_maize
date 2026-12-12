@@ -266,7 +266,7 @@ Los datos crudos (fotos, ortomosaicos y modelos, más de 7 GB) **no se versionan
 
 ## Cómo citar
 
-> jf-floresriera. (2026). *height_maize: altura de planta de maíz con dron (DJI Mavic 3M) mediante CHM = MDS − MDT y software libre* (Versión 0.2) [Software]. GitHub. https://github.com/jf-floresriera/height_maize
+> Flores-Riera, Jesús Enrique, Rodríguez-Valencia, José Ignacio, Mancipe, Diego Alejandro, y Mondragon, Andres. (2026). height_maize: altura de planta de maíz con dron (DJI Mavic 3M) mediante CHM = MDS − MDT y software libre (Versión 0.2) [Software]. GitHub. https://github.com/jf-floresriera/height_maize
 
 ## Referencias
 
