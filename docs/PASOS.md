@@ -69,9 +69,11 @@ python scripts/run_pipeline.py --steps chm zonal stats
 ## 6. Figuras y presentación
 
 ```bash
+python scripts/lot_stats.py           # estadísticas completas y mapas de detalle por lote
 python scripts/make_figures.py        # gráficas y resumen.json en outputs/figs/presentacion
 python scripts/make_maps.py           # 21 mapas A3 1:2000 (outputs/mapas/*.png, atlas_mapas.pdf, oscuro/*.jpg)
 python scripts/build_presentation.py  # presentacion/index.html autocontenido (incluye la galería de mapas)
+python scripts/make_readme_assets.py  # SVG animados del README y mapas publicables en docs/mapas
 ```
 
 ## Limpieza

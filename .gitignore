@@ -20,6 +20,13 @@ DJI_*/
 /outputs/
 /data/
 
+# ---- Excepción: mapas finales publicables (generados por scripts/make_readme_assets.py)
+!docs/mapas/
+!docs/mapas/*.jpg
+!docs/mapas/*.pdf
+!docs/mapas/mini/
+!docs/mapas/mini/*.jpg
+
 # ---- Vectores y campo: se versionan solo las plantillas / README
 vector/*
 !vector/README.md

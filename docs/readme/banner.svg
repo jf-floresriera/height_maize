@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+<style>
+.t{font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-weight:800;fill:#EEF2F7} .s{font-family:'Segoe UI',Helvetica,Arial,sans-serif;fill:#9AA7B8}
+.dr{animation:bob 3.2s ease-in-out infinite} @keyframes bob{50%{transform:translateY(-12px)}}
+.ro{transform-box:fill-box;transform-origin:center;animation:spin .2s linear infinite} @keyframes spin{50%{transform:scaleX(.2)}}
+.bm{animation:beam 2.4s ease-in-out infinite} @keyframes beam{0%,100%{opacity:.15}50%{opacity:.45}}
+.pl{transform-box:fill-box;transform-origin:50% 100%;animation:sway 4s ease-in-out infinite} @keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.fi{animation:fade 1s ease both} @keyframes fade{from{opacity:0}}
+.sc{animation:scan 3s ease-in-out infinite alternate} @keyframes scan{from{transform:translateX(-70px)}to{transform:translateX(70px)}}
+.ar{stroke-dasharray:6 6;animation:flow 1s linear infinite} @keyframes flow{to{stroke-dashoffset:-12}}
+</style>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111A2E"/><stop offset="1" stop-color="#1E1B3A"/></linearGradient>
+<linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#A3E635"/><stop offset=".5" stop-color="#10B981"/><stop offset="1" stop-color="#06B6D4"/></linearGradient>
+<linearGradient id="bmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A3E635" stop-opacity=".7"/><stop offset="1" stop-color="#A3E635" stop-opacity="0"/></linearGradient></defs>
+<rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+<text class="t fi" x="56" y="112" font-size="54">Altura de maíz con dron</text>
+<text class="t fi" x="56" y="168" font-size="30" fill="url(#g1)" style="fill:url(#g1);animation-delay:.3s">CHM = MDS (con maíz) − MDT (sin cultivo)</text>
+<text class="s fi" x="56" y="218" font-size="22" style="animation-delay:.6s">DJI Mavic 3M RTK · OpenDroneMap · Python · El Cerrito, Valle del Cauca</text>
+<text class="s fi" x="56" y="256" font-size="22" style="animation-delay:.9s">21 mapas · 30 diapositivas · validación del nivel cero</text>
+<g class="sc"><path class="bm" d="M955 92 L870 300 L1090 300 L1005 92 Z" fill="url(#bmg)"/></g>
+<g class="dr"><rect x="935" y="62" width="90" height="30" rx="12" fill="#E2E8F0"/><circle cx="980" cy="96" r="7" fill="#06B6D4"/>
+<line x1="935" y1="70" x2="885" y2="52" stroke="#94A3B8" stroke-width="5"/><line x1="1025" y1="70" x2="1075" y2="52" stroke="#94A3B8" stroke-width="5"/>
+<ellipse class="ro" cx="880" cy="50" rx="30" ry="5" fill="#CBD5E1"/><ellipse class="ro" cx="1080" cy="50" rx="30" ry="5" fill="#CBD5E1"/></g>
+<g class="pl" style="animation-delay:-0.0s"><path d="M820 300 L820 150" stroke="#10B981" stroke-width="6" stroke-linecap="round"/><path d="M820 217.5 q-30 -14 -46 4 M820 192.0 q30 -16 48 2" stroke="#A3E635" stroke-width="4" fill="none"/><path d="M820 150 l-8 -20 M820 150 l0 -24 M820 150 l8 -20" stroke="#FDE68A" stroke-width="3"/></g><g class="pl" style="animation-delay:-0.7s"><path d="M900 300 L900 125" stroke="#10B981" stroke-width="6" stroke-linecap="round"/><path d="M900 203.75 q-30 -14 -46 4 M900 174.0 q30 -16 48 2" stroke="#A3E635" stroke-width="4" fill="none"/><path d="M900 125 l-8 -20 M900 125 l0 -24 M900 125 l8 -20" stroke="#FDE68A" stroke-width="3"/></g><g class="pl" style="animation-delay:-1.4s"><path d="M980 300 L980 140" stroke="#10B981" stroke-width="6" stroke-linecap="round"/><path d="M980 212.0 q-30 -14 -46 4 M980 184.8 q30 -16 48 2" stroke="#A3E635" stroke-width="4" fill="none"/><path d="M980 140 l-8 -20 M980 140 l0 -24 M980 140 l8 -20" stroke="#FDE68A" stroke-width="3"/></g><g class="pl" style="animation-delay:-2.1s"><path d="M1060 300 L1060 115" stroke="#10B981" stroke-width="6" stroke-linecap="round"/><path d="M1060 198.25 q-30 -14 -46 4 M1060 166.8 q30 -16 48 2" stroke="#A3E635" stroke-width="4" fill="none"/><path d="M1060 115 l-8 -20 M1060 115 l0 -24 M1060 115 l8 -20" stroke="#FDE68A" stroke-width="3"/></g><g class="pl" style="animation-delay:-2.8s"><path d="M1140 300 L1140 135" stroke="#10B981" stroke-width="6" stroke-linecap="round"/><path d="M1140 209.25 q-30 -14 -46 4 M1140 181.2 q30 -16 48 2" stroke="#A3E635" stroke-width="4" fill="none"/><path d="M1140 135 l-8 -20 M1140 135 l0 -24 M1140 135 l8 -20" stroke="#FDE68A" stroke-width="3"/></g>
+<line x1="790" y1="302" x2="1180" y2="302" stroke="#B7895B" stroke-width="5"/>
+<line class="ar" x1="1210" y1="120" x2="1210" y2="298" stroke="#F59E0B" stroke-width="4"/>
+<text class="t" x="1200" y="210" font-size="18" text-anchor="end" style="fill:#F59E0B">altura</text>
+</svg>

@@ -437,6 +437,37 @@ NODES = [
 ]
 
 
+def assemble(template, figs, S):
+    """Inserta metodología detallada, resultados por lote y veredicto, y ordena las diapositivas."""
+    import re
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import slides_extra as SX
+    lp = figs / "lotes.json"
+    L = json.loads(lp.read_text(encoding="utf-8")) if lp.exists() else {"lotes": [], "total": {}}
+    uris = {f"chm_lote{i}": img_uri(figs, f"chm_lote{i}", max_px=2000) for i in (1, 2, 3)}
+    html = template.replace("</style>", SX.EXTRA_CSS + "</style>")
+    html = html.replace('<p class="eyebrow r" style="--i:0">Método</p>', '<p class="eyebrow r" style="--i:0">Metodología · flujo general</p>')
+    pat = re.compile(r'<!-- [^\n]*?-->\s*<section class="slide" data-t="([^"]+)">.*?</section>', re.S)
+    found = {m.group(1): m.group(0) for m in pat.finditer(html)}
+    first, last = pat.search(html).start(), [m for m in pat.finditer(html)][-1].end()
+    extra = {}
+    for m in pat.finditer(SX.method_slides(S, L) + SX.lot_slides(L, uris) + SX.verdict_slide(L) if L["lotes"] else SX.method_slides(S, L)):
+        extra[m.group(1)] = m.group(0)
+    order = ["Portada", "El reto", "La idea", "Dos momentos",
+             "Método", "Adquisición", "Fotogrametría", "Integración", "Terreno", "Ajuste del terreno", "Altura (CHM)",
+             "Diseño de validación", "Métricas", "Control de calidad",
+             "Nivel cero", "Validación", "Mapa de altura", "Distribución",
+             "Lote por lote"] + [d["nombre"] for d in L["lotes"]] + ["Curvas por lote", "Tabla por lote",
+             "Por unidad", "Vigor", "Altura y vigor", "Cartografía", "Veredicto", "Próximos pasos", "Referencias"]
+    allsec = {**found, **extra}
+    body = "\n\n".join(allsec[t] for t in order if t in allsec)
+    missing = [t for t in allsec if t not in order]
+    if missing:
+        print("diapositivas sin orden (van al final):", missing)
+        body += "\n\n" + "\n\n".join(allsec[t] for t in missing)
+    return html[:first] + body + html[last:]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-root", default=None)
@@ -518,7 +549,7 @@ def main():
               "fig_scatter": ("scatter_p95_ndvi", "Altura P95 frente a NDVI", "chart")}
     for k, (name, alt, cls) in figmap.items():
         v[k] = figure(img_uri(figs, name, max_px=2000 if cls == 'map' else 1500), alt, cls)
-    html = TEMPLATE
+    html = assemble(TEMPLATE, figs, S)
     for k, val in v.items():
         html = html.replace("{{" + k + "}}", str(val))
     out = Path(a.out)
